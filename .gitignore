@@ -10,3 +10,5 @@ coverage/
 .idea/
 npm-debug.log*
 *.tsbuildinfo
+test-results/
+playwright-report/

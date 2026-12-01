@@ -397,3 +397,112 @@ describeBuilt("generated TypeScript declarations", () => {
     }
   });
 });
+
+describeBuilt("installed tarball consumer", () => {
+  it(
+    "installs and executes through ESM, CommonJS, and TypeScript declaration resolution",
+    () => {
+      const consumerDir = mkdtempSync(join(ROOT, ".netchaos-tarball-consumer-"));
+
+      try {
+        writeFileSync(
+          join(consumerDir, "package.json"),
+          JSON.stringify({ private: true, type: "module" }),
+          "utf8",
+        );
+
+        const npmCli = process.env.npm_execpath;
+        const runNpm = (args: string[], cwd = ROOT): string => {
+          if (npmCli) {
+            return execFileSync(process.execPath, [npmCli, ...args], {
+              cwd,
+              encoding: "utf8",
+              timeout: 120_000,
+            });
+          }
+          if (process.platform === "win32") {
+            const comspec = process.env.ComSpec;
+            if (!comspec) {
+              throw new Error("Cannot locate a Windows npm launcher.");
+            }
+            return execFileSync(comspec, ["/d", "/s", "/c", "npm", ...args], {
+              cwd,
+              encoding: "utf8",
+              timeout: 120_000,
+            });
+          }
+          return execFileSync("npm", args, { cwd, encoding: "utf8", timeout: 120_000 });
+        };
+        const packOutput = runNpm(["pack", "--json", "--pack-destination", consumerDir]);
+        const packResult = JSON.parse(packOutput) as { filename: string }[];
+        const filename = packResult[0]?.filename;
+        expect(filename).toBeTruthy();
+
+        runNpm(["install", "--ignore-scripts", "--no-audit", "--no-fund", filename!], consumerDir);
+
+        const esmScript = `
+          import { createNetChaos } from "netchaos";
+          const chaos = createNetChaos({ profile: "offline" });
+          const error = await chaos.fetch("/x").catch((reason) => reason);
+          console.log(JSON.stringify({ code: error.code, fetchType: typeof chaos.fetch }));
+        `;
+        const esmResult = JSON.parse(
+          execFileSync(process.execPath, ["--input-type=module", "--eval", esmScript], {
+            cwd: consumerDir,
+            encoding: "utf8",
+          }),
+        ) as { code: string; fetchType: string };
+        expect(esmResult).toEqual({
+          code: "NETCHAOS_SIMULATED_FAILURE",
+          fetchType: "function",
+        });
+
+        const cjsResult = JSON.parse(
+          execFileSync(
+            process.execPath,
+            [
+              "--eval",
+              'const { createNetChaos } = require("netchaos"); const chaos = createNetChaos({ profile: "offline" }); chaos.fetch("/x").catch((error) => console.log(JSON.stringify({ code: error.code, fetchType: typeof chaos.fetch })));',
+            ],
+            { cwd: consumerDir, encoding: "utf8" },
+          ),
+        ) as { code: string; fetchType: string };
+        expect(cjsResult).toEqual({
+          code: "NETCHAOS_SIMULATED_FAILURE",
+          fetchType: "function",
+        });
+
+        const consumerSource = `
+          import { createNetChaos, type NetChaosConfig } from "netchaos";
+          const chaos = createNetChaos({ profile: "slow-3g", latency: 100 });
+          const config: NetChaosConfig = chaos.getConfig();
+          const pending: Promise<Response> = chaos.fetch("/x");
+          void [config, pending];
+        `;
+        const consumerFile = join(consumerDir, "consumer.mts");
+        writeFileSync(consumerFile, consumerSource, "utf8");
+
+        const program = ts.createProgram([consumerFile], {
+          target: ts.ScriptTarget.ES2022,
+          module: ts.ModuleKind.Node16,
+          moduleResolution: ts.ModuleResolutionKind.Node16,
+          lib: ["lib.es2022.d.ts", "lib.dom.d.ts"],
+          types: [],
+          strict: true,
+          noEmit: true,
+          skipLibCheck: false,
+        });
+        const diagnostics = ts
+          .getPreEmitDiagnostics(program)
+          .map(
+            (diagnostic) =>
+              `TS${String(diagnostic.code)}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`,
+          );
+        expect(diagnostics).toEqual([]);
+      } finally {
+        rmSync(consumerDir, { recursive: true, force: true });
+      }
+    },
+    SLOW,
+  );
+});

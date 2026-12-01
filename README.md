@@ -63,10 +63,12 @@ NetChaos provides five built-in profiles.
 ### Profile behavior
 
 - `fast`: No additional latency or simulated failures.
-- `slow-3g`: Adds a fixed 2000 ms latency.
+- `slow-3g`: Adds a fixed 2,000 ms latency before the request is forwarded.
 - `unstable`: Uses an 800 ms base latency, with internal jitter of up to ±600 ms, and a 30% failure probability.
-- `high-latency`: Adds a fixed 3000 ms latency.
+- `high-latency`: Adds a fixed 3,000 ms latency.
 - `offline`: Immediately rejects every request without forwarding it to the underlying Fetch implementation.
+
+The `slow-3g` profile is a latency-only approximation. It does not model bandwidth throttling, upload/download throughput, packet loss, or real cellular radio behavior. It should be treated as a simple, reproducible placeholder for slow mobile conditions rather than a complete Slow 3G network simulation.
 
 The jitter configuration is internal and is not part of the public API.
 
@@ -239,9 +241,11 @@ const chaos = createNetChaos({
 });
 ```
 
-The function must return a number in the range `[0, 1)`.
+The function must return a number in the range `[0, 1)`. NetChaos uses the value to decide jitter and simulated failure paths, so deterministic generators make tests repeatable and easy to reason about. A fixed value like `0.5` is useful for reproducible checks, but the exact number and draw order depend on the active profile and the request path being exercised.
 
-This allows predictable testing of jitter and simulated failure decisions.
+This makes it easy to verify retry behavior, latency calculations, and failure decisions without relying on ambient randomness.
+
+A runnable deterministic example is available in the [GitHub repository](https://github.com/aman-matoliya-dev/NetChaos/blob/main/examples/deterministic-random.mjs).
 
 ## Error Handling
 
@@ -272,6 +276,8 @@ try {
   }
 }
 ```
+
+When the same package is loaded through multiple module boundaries, constructor identity can differ even when the class names match. For the most reliable cross-module checks, prefer a stable error code such as `error.code === "NETCHAOS_SIMULATED_FAILURE"` instead of relying only on `instanceof`.
 
 ## AbortSignal Support
 
@@ -327,11 +333,11 @@ Clone the repository and install dependencies:
 
 ```bash
 git clone https://github.com/aman-matoliya-dev/NetChaos.git
-cd netchaos
+cd NetChaos
 npm install
 ```
 
-Run the available development checks:
+Run the standard development checks:
 
 ```bash
 npm run typecheck
@@ -341,7 +347,14 @@ npm run build
 npm test
 ```
 
-Run the complete check pipeline:
+Run the package validation and release checks:
+
+```bash
+npm run test:package
+npm run pack:check
+```
+
+Run the complete project verification pipeline:
 
 ```bash
 npm run check
@@ -352,6 +365,17 @@ Run tests with coverage:
 ```bash
 npm run test:coverage
 ```
+
+The `check` command is the default local validation path for linting, formatting, TypeScript, the build, and the full test suite. `test:package` verifies the built package exports and dist metadata after a build, and `pack:check` performs the tarball dry-run validation used for release preparation.
+
+Browser compatibility is verified by Playwright Chromium and Firefox suites in `tests/browser/`. Run them locally with:
+
+```bash
+npx playwright install chromium firefox
+npm run test:browser
+```
+
+The suite uses a local HTTP server and verifies Fast, offline, latency, response pass-through, AbortSignal, native Fetch errors, and custom Fetch injection in Chromium and Firefox. Safari/WebKit is not yet verified.
 
 ## License
 

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Browser runtime verification through Playwright Chromium and Firefox.
+- Isolated installed-tarball consumer verification for ESM, CommonJS, and TypeScript declarations.
+
+## [0.1.0]
+
+### Added
+
 - `createNetChaos()` / `NetChaos` with an explicit, instance-bound `fetch()` wrapper (never patches global `fetch`).
 - Five built-in profiles: `fast`, `slow-3g`, `unstable`, `high-latency`, `offline`.
 - Custom `latency` and `failureRate` overrides, validated, persisted across `setProfile()`; `clearOverrides()`.
