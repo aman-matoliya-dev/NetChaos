@@ -19,6 +19,7 @@ NetChaos works through an explicit Fetch wrapper. It does not modify or monkey-p
 Most apps are tested on fast, reliable networks — but real users aren't. Slow 3G connections, unstable Wi-Fi, and sudden network drops are everyday realities.
 
 NetChaos lets you:
+
 - **Reproduce flaky network bugs** that only appear in the field
 - **Test loading states and error handling** under realistic conditions
 - **Write deterministic tests** for retry logic and timeout behavior
