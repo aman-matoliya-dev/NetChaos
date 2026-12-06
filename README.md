@@ -1,10 +1,32 @@
 # NetChaos
 
+[![npm version](https://img.shields.io/npm/v/netchaos)](https://www.npmjs.com/package/netchaos)
+[![npm downloads](https://img.shields.io/npm/dm/netchaos)](https://www.npmjs.com/package/netchaos)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-supported-blue)](https://www.typescriptlang.org/)
+
 **Break your network before it breaks your application.**
 
 NetChaos is a Fetch-level network condition simulator for browser and Node.js applications. It helps developers test how their applications behave under slow, unstable, and unavailable network conditions.
 
 NetChaos works through an explicit Fetch wrapper. It does not modify or monkey-patch global `fetch`.
+
+---
+
+## Why NetChaos?
+
+Most apps are tested on fast, reliable networks — but real users aren't. Slow 3G connections, unstable Wi-Fi, and sudden network drops are everyday realities.
+
+NetChaos lets you:
+- **Reproduce flaky network bugs** that only appear in the field
+- **Test loading states and error handling** under realistic conditions
+- **Write deterministic tests** for retry logic and timeout behavior
+- **Switch conditions at runtime** without restarting or touching DevTools
+
+No global patching. No DevTools dependency. Just `chaos.fetch()` instead of `fetch()`.
+
+---
 
 ## Features
 
@@ -18,6 +40,8 @@ NetChaos works through an explicit Fetch wrapper. It does not modify or monkey-p
 - Use independent NetChaos instances.
 - No automatic retries or global network modifications.
 
+---
+
 ## Installation
 
 ```bash
@@ -25,6 +49,8 @@ npm install netchaos
 ```
 
 **Requirements:** Node.js 18 or later, or a browser environment with Fetch API support.
+
+---
 
 ## Quick Start
 
@@ -47,6 +73,8 @@ try {
 ```
 
 NetChaos only affects requests made through `chaos.fetch()`.
+
+---
 
 ## Built-in Network Profiles
 
@@ -71,6 +99,8 @@ NetChaos provides five built-in profiles.
 The `slow-3g` profile is a latency-only approximation. It does not model bandwidth throttling, upload/download throughput, packet loss, or real cellular radio behavior. It should be treated as a simple, reproducible placeholder for slow mobile conditions rather than a complete Slow 3G network simulation.
 
 The jitter configuration is internal and is not part of the public API.
+
+---
 
 ## Runtime Profile Switching
 
@@ -97,6 +127,8 @@ chaos.setProfile("fast");
 ```
 
 Profile changes affect future requests. Requests already in progress retain the configuration they started with.
+
+---
 
 ## Custom Network Conditions
 
@@ -142,6 +174,8 @@ chaos.clearOverrides();
 This affects future requests only.
 
 **Offline exception:** The `offline` profile always fails immediately. Custom overrides cannot change its behavior. Previously configured overrides remain stored and can apply again after switching to another profile.
+
+---
 
 ## API Reference
 
@@ -213,6 +247,8 @@ A read-only property containing the currently active profile.
 console.log(chaos.profile);
 ```
 
+---
+
 ## Advanced Configuration
 
 ### Custom Fetch implementation
@@ -247,6 +283,8 @@ This makes it easy to verify retry behavior, latency calculations, and failure d
 
 A runnable deterministic example is available in the [GitHub repository](https://github.com/aman-matoliya-dev/NetChaos/blob/main/examples/deterministic-random.mjs).
 
+---
+
 ## Error Handling
 
 NetChaos exports the following error classes:
@@ -279,6 +317,8 @@ try {
 
 When the same package is loaded through multiple module boundaries, constructor identity can differ even when the class names match. For the most reliable cross-module checks, prefer a stable error code such as `error.code === "NETCHAOS_SIMULATED_FAILURE"` instead of relying only on `instanceof`.
 
+---
+
 ## AbortSignal Support
 
 NetChaos supports Fetch request cancellation through `AbortSignal`.
@@ -301,15 +341,7 @@ try {
 
 Abort signals can cancel requests during simulated latency and are forwarded to the underlying Fetch implementation for actual network requests.
 
-## Important Limitations
-
-- NetChaos only affects requests explicitly made through `chaos.fetch()`.
-- It does not modify global `fetch`.
-- It does not simulate operating-system-level network failures.
-- It does not change browser DevTools network conditions.
-- It does not automatically retry failed requests.
-- It does not affect requests made through unrelated HTTP clients.
-- Each instance maintains its own profile and configuration.
+---
 
 ## TypeScript Support
 
@@ -326,6 +358,20 @@ const config: NetChaosConfig = chaos.getConfig();
 
 console.log(config);
 ```
+
+---
+
+## Important Limitations
+
+- NetChaos only affects requests explicitly made through `chaos.fetch()`.
+- It does not modify global `fetch`.
+- It does not simulate operating-system-level network failures.
+- It does not change browser DevTools network conditions.
+- It does not automatically retry failed requests.
+- It does not affect requests made through unrelated HTTP clients.
+- Each instance maintains its own profile and configuration.
+
+---
 
 ## Development
 
@@ -377,6 +423,16 @@ npm run test:browser
 
 The suite uses a local HTTP server and verifies Fast, offline, latency, response pass-through, AbortSignal, native Fetch errors, and custom Fetch injection in Chromium and Firefox. Safari/WebKit is not yet verified.
 
+---
+
 ## License
 
 MIT
+
+---
+
+<p align="center">
+  Built by <a href="https://github.com/aman-matoliya-dev">aman-matoliya-dev</a> · 
+  <a href="https://www.npmjs.com/package/netchaos">npm</a> · 
+  <a href="https://github.com/aman-matoliya-dev/NetChaos/issues">Report a bug</a>
+</p>
